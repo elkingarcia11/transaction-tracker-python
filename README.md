@@ -1,73 +1,133 @@
-# Transaction Tracker (Python & NoSQL)
+# Transaction Tracker
 
-The Transaction Tracker is a Python project designed to facilitate transaction management within a MongoDB or Cloud Firestore database.
+A command-line application for managing transactions stored in Google Cloud
+Firestore using the Firebase Admin Python SDK.
 
-## Table of Contents
+## Requirements
 
-1. [Installation](#installation)
-2. [Configuration](#configuration)
-3. [Prerequisites](#prerequisites)
-4. [Usage](#usage)
-5. [Features](#features)
-6. [Screenshot](#screenshots)
-7. [Contact Information](#contact-information)
-8. [Acknowledgments](#acknowledgments)
-8. [Roadmap](#roadmap)
+- Python 3
+- A Firebase project with Cloud Firestore enabled
+- A Firebase service-account key with access to that project's Firestore database
 
-## Installation
-To set up and install the project, follow these steps:
+## Set up Cloud Firestore
 
-- Install the `pymongo` library using the following command:
-`pip install pymongo`
-- Install the `bson` library using the following command:
-`pip install bson1
-- Install the `firebase-admin` library using the following command:
-`pip install --upgrade firebase-admin`
+1. Create or select a project in the [Firebase console](https://console.firebase.google.com/).
+2. Open **Firestore Database** and create a database if the project does not
+   already have one.
+3. In **Project settings > Service accounts**, generate a new private key.
+4. Save the downloaded JSON key as `keys/credentials.json` in the project root.
 
-## Configuration
+The key grants access to your Firebase project. Keep it private and do not commit
+or share it. The `keys/` directory is excluded from Git.
 
-- Create and configure the `.ini` file with the local database connection details.
-- Create and configure the `keys/credentials.json` file with Cloud Firestore database connection details.
+The application uses the `clients` collection. Firestore creates the collection
+when the first transaction is added; no manual collection setup is needed.
 
-## Prerequisites
+## Set up a virtual environment
 
-Before running the project, ensure you have the following prerequisites:
+From the project root, create and activate a virtual environment.
 
-- [ ] `pymongo` installed
-- [ ] `bson` installed
-- [ ] `.ini` file created & configured
-- [ ]  `keys/credentials.json` file created & configured
+### macOS and Linux
 
-## Usage
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
 
-### Development
+### Windows PowerShell
 
-1. Execute the command `python3 main.py` in the command line to launch the Transaction Tracker.
-2. Utilize key inputs to access various program features:
-   - Enter `G` to retrieve transactions.
-   - Enter `A` to add transactions.
-   - Enter `U` to update transactions. 
-   - Enter `D` to delete transactions.
-4. Follow the on-screen instructions to execute the desired commands.
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-## Features
+Install the project's runtime dependency while the virtual environment is
+active:
 
-- Simplified transaction management from the command line: Easily add, update, delete, and retrieve transactions within a MongoDB or Cloud Firestore database.
-- Duplication prevention: Interact with the MongoDB or Cloud Firestore database to prevent redundant transactions.
-- Efficient tracking: Effectively monitor and manage posted transactions for enhanced financial management.
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
 
-### Screenshot
+Activate the virtual environment again whenever you open a new terminal to
+work on the project.
 
-![Program Snippet](./image.png)
+## Run the application
 
-## Contact Information
+With the virtual environment active and `keys/credentials.json` in place, run:
 
-For inquiries, feedback, or questions, don't hesitate to contact me via email at elkingarcia.11@gmail.com or connect with me on [LinkedIn](https://www.linkedin.com/in/elkingarcia11/).
+```bash
+python main.py
+```
+
+Choose an action when prompted:
+
+- `G` — get transactions
+- `A` — add a transaction
+- `U` — update a transaction
+- `D` — delete a transaction
+- `Q` — quit
+
+After adding a transaction, copy the displayed ID to use with `D` or `U`.
+Use `G` to find a document ID before updating or deleting a transaction.
+Changes apply directly to the configured Firestore project.
+
+## Enter a transaction
+
+Enter a positive payment such as `12`, `12.5` or `12.50` without a currency symbol
+or commas. Enter the processing month, day, then four-digit year.
+For February 29, enter a leap year or use `/back` to change the day. Invalid entries repeat just that prompt.
+
+Press **Ctrl+C** or enter `/back` to re-enter the previous field. Earlier answers
+are kept. Going back from the first field returns to the menu. Enter `/cancel`
+to discard the whole entry. At the menu, **Ctrl+C** exits.
+
+## Run tests
+
+Use Python 3.11 or newer for the test suite. Run discovery from the project
+root with the virtual environment active. No service-account key is needed.
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m unittest discover -s tests -v
+```
+
+With `FIRESTORE_EMULATOR_HOST` unset, the integration tests are skipped.
+The offline tests cover validation, keyboard navigation, CLI actions,
+Firebase initialization and database calls.
+
+### Firestore integration and coverage
+
+With Java 21 installed, download the emulator once and start it in a separate
+terminal from the project root.
+
+```bash
+curl -fL https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.19.8.jar -o .venv/firestore-emulator.jar
+java -jar .venv/firestore-emulator.jar --host 127.0.0.1 --port 8787 --project_id demo-tracker
+```
+
+Run the full suite in the activated environment on macOS or Linux.
+
+```bash
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8787 python -m coverage run --branch --source=main,transaction_manager,transaction_database -m unittest discover -s tests
+python -m coverage report -m --fail-under=100
+```
+
+The integration tests accept only a loopback emulator address. They use
+anonymous credentials, create a unique collection per test in `demo-tracker`,
+and delete their test documents afterward. Stop the emulator with Ctrl+C.
+
+## Screenshot
+
+![Program screenshot](./image.png)
 
 ## Acknowledgments
 
-This project makes use of [PyMongo](https://pymongo.readthedocs.io/) and [Firebase Admin Python SDK](https://firebase.google.com/docs/reference/admin/python), Python libraries containing tools for working with MongoDB and Cloud Firestore.
+This project uses the
+[Firebase Admin Python SDK](https://firebase.google.com/docs/reference/admin/python)
+to access Cloud Firestore.
 
-## Roadmap
+## Contact
 
-The success of the Transaction Tracker project laid the foundation for the Transaction Tracker API program. This program enables our operations team to monitor the company's financial activities using their mobile devices.
+For inquiries or feedback, email elkingarcia.11@gmail.com or connect on
+[LinkedIn](https://www.linkedin.com/in/elkingarcia11/).

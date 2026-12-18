@@ -1,4 +1,7 @@
+from pathlib import Path
+
 import firebase_admin
+from google.cloud.firestore_v1 import FieldFilter
 from firebase_admin import credentials, firestore
 
 
@@ -29,9 +32,12 @@ class TransactionDatabase:
         Returns:
             firestore.CollectionReference: Reference to the specified Firestore collection.
         """
-        cred = credentials.Certificate("keys/credentials.json")
-        firebase_admin.initialize_app(cred)
-        db = firestore.client()
+        try:
+            app = firebase_admin.get_app()
+        except ValueError:
+            key = Path(__file__).resolve().parent / "keys" / "credentials.json"
+            app = firebase_admin.initialize_app(credentials.Certificate(str(key)))
+        db = firestore.client(app)
         return db.collection(collection_name)
 
     def get_items_by_name(self, name):
@@ -45,7 +51,7 @@ class TransactionDatabase:
             firestore.QuerySnapshot: A snapshot containing the documents matching the name criteria.
         """
         if isinstance(name, str):
-            docs = self.collection.where("name", "==",name).stream()
+            docs = self.collection.where(filter=FieldFilter("name", "==", name)).stream()
             return docs
 
     def get_last_x_items(self, number):
@@ -72,9 +78,10 @@ class TransactionDatabase:
         Returns:
             bool: True if an item with the same attributes exists, False otherwise.
         """
-        query = self.collection.where("name", "==", item["name"]).where("amount", "==", item["amount"]).where("date_processed", "==", item["date_processed"])
-        docs = query.stream()
-        return any(docs)
+        query = self.collection
+        for field in ("name", "amount", "date_processed"):
+            query = query.where(filter=FieldFilter(field, "==", item[field]))
+        return any(query.limit(1).stream())
 
     def get_items_by_id(self, item_id):
         """
@@ -92,13 +99,14 @@ class TransactionDatabase:
 
     def insert_item(self, item):
         """
-        Insert a new item into the collection.
+        Insert a new item and return its Firestore document ID.
 
         Args:
             item (dict): Dictionary containing the attributes of the item to insert.
         """
         item["date_added"] = firestore.SERVER_TIMESTAMP
-        self.collection.add(item)
+        _, reference = self.collection.add(item)
+        return reference.id
 
     def update_item(self, item_id, item):
         """
@@ -108,8 +116,7 @@ class TransactionDatabase:
             item_id (str): The ID of the item to update.
             item (dict): Dictionary containing the updated attributes of the item.
         """
-        item["date_added"] = firestore.SERVER_TIMESTAMP
-        self.collection.document(item_id).set(item)
+        self.collection.document(item_id).update(item)
 
     def delete_item(self, item_id):
         """
